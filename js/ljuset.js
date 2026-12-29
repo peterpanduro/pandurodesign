@@ -108,7 +108,9 @@
       return b;
     }
     var bak = knapp('\u2190', 'Föregående månad', -1), fram = knapp('\u2192', 'Nästa månad', 1);
-    huvud.appendChild(titel); huvud.appendChild(bak); huvud.appendChild(fram);
+    var nuknapp = el('button', 'kalknapp kalidag', 'Idag'); nuknapp.type = 'button'; nuknapp.setAttribute('aria-label', 'Idag, visa den här månaden');
+    nuknapp.addEventListener('click', function () { ar = idag.getFullYear(); man = idag.getMonth(); rita(); fram.focus({ preventScroll: true }); });
+    huvud.appendChild(titel); huvud.appendChild(nuknapp); huvud.appendChild(bak); huvud.appendChild(fram);
     ruta.appendChild(huvud); ruta.appendChild(tab);
     function markera(m) {
       vald = m;
@@ -117,6 +119,7 @@
     function rita() {
       titel.textContent = MAN[man].charAt(0).toUpperCase() + MAN[man].slice(1) + ' ' + ar;
       bak.disabled = ar * 12 + man <= idag.getFullYear() * 12 + idag.getMonth();
+      nuknapp.disabled = ar === idag.getFullYear() && man === idag.getMonth();
       tab.textContent = '';
       var rad = el('tr'), th = el('thead'), tb = el('tbody');
       ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'].forEach(function (d) { var h = el('th', '', d); h.scope = 'col'; rad.appendChild(h); });
