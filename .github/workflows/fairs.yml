@@ -66,7 +66,7 @@ jobs:
         run: |
           # a push made with the job's own token does not start a Pages build
           site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
-          if curl -fsSL --retry 2 "${site}data/marknader.js?run=$GITHUB_RUN_ID" | cmp -s - data/marknader.js; then
+          if curl -fsSL --retry 2 "${site%/}/data/marknader.js" | cmp -s - data/marknader.js; then
             echo 'The site is up to date.'
           else
             gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status

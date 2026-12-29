@@ -34,6 +34,14 @@ class Fairs(unittest.TestCase):
         self.assertEqual(one(e % 18), [{"datum": "2027-04-17", "namn": "A", "plats": ""}])
         self.assertEqual(one(e % 19)[0]["slut"], "2027-04-18")
 
+    def test_ends_at_midnight(self):
+        self.assertEqual(one("SUMMARY:A\nDTSTART:20270417T180000\nDTEND:20270418T000000"),
+                         [{"datum": "2027-04-17", "tid": "18–24", "namn": "A", "plats": ""}])
+
+    def test_fold_inside_a_letter_and_odd_separator(self):
+        raw = cal("SUMMARY:V@r\u2028dag\nDTSTART;VALUE=DATE:20270417").encode().replace(b"@", b"\xc3\r\n \xa5")
+        self.assertEqual(ff.fairs(ff.decode(raw), TODAY)[0][0]["namn"], "Vår dag")
+
     def test_utc_becomes_swedish_time(self):
         f = one("SUMMARY:A\nDTSTART:20270717T080000Z\nDTEND:20270717T140000Z")[0]
         self.assertEqual((f["datum"], f["tid"]), ("2027-07-17", "10–16"))

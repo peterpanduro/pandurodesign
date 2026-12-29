@@ -65,12 +65,13 @@ def decode(raw):
             raise CalendarError("the calendar could not be unpacked") from None
     if len(raw) > MAX_BYTES:
         raise CalendarError("the calendar is too large")
+    raw = re.sub(rb"\r?\n[ \t]", b"", raw)            # join folded lines first: a fold can split a letter such as å
     return raw.decode("utf-8", "replace")
 
 
 def text(value):
     value = re.sub(r"\\(.)", lambda m: "\n" if m[1] in "nN" else m[1], value)
-    return ", ".join(" ".join(p.split()).rstrip(",") for p in value.splitlines() if p.strip())
+    return ", ".join(" ".join(p.split()).rstrip(",") for p in value.split("\n") if p.strip())
 
 
 def when(params, value):
@@ -92,8 +93,8 @@ def events(ics):
     if not ics.startswith("BEGIN:VCALENDAR") or not ics.rstrip().endswith("END:VCALENDAR"):
         raise CalendarError("the answer is not a complete calendar")
     stack, event = [], {}
-    for line in ics.splitlines():
-        m = re.match(r'([A-Za-z0-9-]+)((?:;[^=]+=(?:"[^"]*"|[^";:]*))*):(.*)', line)
+    for line in re.split(r"\r?\n", ics):
+        m = re.match(r'([A-Za-z0-9-]+)((?:;[^=]+=(?:"[^"]*"|[^";:]*))*):(.*)', line, re.S)
         if not m:
             continue
         name, params, value = m[1].upper(), m[2], m[3]
@@ -120,10 +121,10 @@ def fair(e):
     out = {"datum": "", "namn": name, "plats": text(e.get("LOCATION", ("", ""))[1])}
     if isinstance(start, datetime):
         end = max(when(*e["DTEND"]), start) if "DTEND" in e else start
-        first, last = start.date(), end.date()
+        first, last, closes = start.date(), end.date(), clock(end)
         if last > first and end.hour == end.minute == 0:      # ends at midnight: the day before
-            last -= timedelta(days=1)
-        out["tid"] = clock(start) + (f"–{clock(end)}" if end != start else "")
+            last, closes = last - timedelta(days=1), "24"
+        out["tid"] = clock(start) + (f"–{closes}" if end != start else "")
     else:
         first = start
         last = max(when(*e["DTEND"]) - timedelta(days=1), first) if "DTEND" in e else first
