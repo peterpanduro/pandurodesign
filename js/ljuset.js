@@ -145,6 +145,9 @@
     return { el: ruta, visa: function (m) { var d = datum(m.datum); ar = d.getFullYear(); man = d.getMonth(); markera(m); rita(); } };
   }
   function platsOchTid(m) { return [m.plats, m.tid && 'kl.\u00a0' + m.tid].filter(Boolean).join(', '); }
+  function lank(text, namn, href) {                       // opens beside the site, so the visitor does not lose it
+    var a = el('a', 'lank', text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', namn + ' (öppnas i ny flik)'); return a;
+  }
   function byggMarknader() {
     var box = $('#marknadslista'), list = kommande();
     box.textContent = '';
@@ -167,12 +170,20 @@
       li.appendChild(el('p', 'd', spann(m)));
       li.appendChild(el('h3', '', m.namn));
       li.appendChild(el('p', 'p', platsOchTid(m)));
-      var b = el('button', 'lank', 'Visa i kalendern'); b.type = 'button'; b.setAttribute('aria-label', 'Visa ' + m.namn + ' i kalendern');
+      if (m.info) li.appendChild(el('p', 'info', m.info));
+      var rad = el('p', 'lankar');
+      if (/^https?:\/\//i.test(m.lank || '')) rad.appendChild(lank('Webbplats', 'Webbplats: ' + m.namn, m.lank));
+      if (m.plats) {
+        var sok = encodeURIComponent(m.plats);
+        rad.appendChild(lank('Google Maps', 'Google Maps: ' + m.namn, 'https://www.google.com/maps/search/?api=1&query=' + sok));
+        rad.appendChild(lank('Apple Kartor', 'Apple Kartor: ' + m.namn, 'https://maps.apple.com/?q=' + sok));
+      }
+      var b = el('button', 'lank', 'Visa i kalendern'); b.type = 'button'; b.setAttribute('aria-label', 'Visa i kalendern: ' + m.namn);
       b.addEventListener('click', function () {
         kal.visa(m);
         if (kal.el.getBoundingClientRect().top < 60) $('#marknader').scrollIntoView({ behavior: RM ? 'instant' : 'smooth', block: 'start' });   // phone: the calendar is above the list
       });
-      li.appendChild(b); ul.appendChild(li);
+      rad.appendChild(b); li.appendChild(rad); ul.appendChild(li);
     });
     box.appendChild(ul); box.appendChild(kal.el);
     if (list.some(function (m) { return /^Exempel/.test(m.namn); })) box.appendChild(el('p', 'exempel', 'Marknaderna ovan är exempel som visar hur sidan ser ut. Riktiga marknader läggs in här.'));

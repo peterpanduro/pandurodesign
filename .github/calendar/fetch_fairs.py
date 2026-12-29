@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 HOME = ZoneInfo("Europe/Stockholm")
 MAX_BYTES = 5_000_000
+MAX_NOTE = 500
 HEADER = """/* Marknader. Den här filen skrivs automatiskt från kalendern "Marknader" i iPhone.
    Ändra i kalendern, inte här: allt som skrivs här försvinner vid nästa hämtning. */
 window.MARKNADER = [
@@ -69,8 +70,32 @@ def decode(raw):
     return raw.decode("utf-8", "replace")
 
 
+def unescape(value):
+    return re.sub(r"\\(.)", lambda m: "\n" if m[1] in "nN" else m[1], value)
+
+
+def note(value):
+    """The notes with their line breaks, at most one empty line in a row."""
+    lines = "\n".join(" ".join(p.split()) for p in unescape(value).split("\n"))
+    out = re.sub(r"\n{3,}", "\n\n", lines).strip()
+    return out if len(out) <= MAX_NOTE else out[:MAX_NOTE].rsplit(None, 1)[0] + " …"
+
+
+def web(value):
+    """A normal web address, or nothing (no javascript:, tel: or logins)."""
+    value = value.strip()
+    if re.match(r"[\w-]+(\.[\w-]+)+([/?#]|$)", value):      # typed without https://
+        value = "https://" + value
+    try:
+        u = urllib.parse.urlsplit(value)
+        ok = u.scheme in ("http", "https") and u.hostname and "@" not in u.netloc and not re.search(r"\s", value)
+    except ValueError:
+        ok = False
+    return value if ok else ""
+
+
 def text(value):
-    value = re.sub(r"\\(.)", lambda m: "\n" if m[1] in "nN" else m[1], value)
+    value = unescape(value)
     return ", ".join(" ".join(p.split()).rstrip(",") for p in value.split("\n") if p.strip())
 
 
@@ -131,6 +156,9 @@ def fair(e):
     out["datum"] = first.isoformat()
     if last > first:
         out["slut"] = last.isoformat()
+    for key, value in (("lank", web(e.get("URL", ("", ""))[1])), ("info", note(e.get("DESCRIPTION", ("", ""))[1]))):
+        if value:
+            out[key] = value
     return out
 
 
@@ -163,7 +191,8 @@ def main(argv):
         raise CalendarError("the secret CALENDAR_URL is missing or empty")
     found, info = fairs(download(url), datetime.now(HOME).date())
     print(f"events in the calendar: {info['events']}, upcoming fairs: {len(found)}, "
-          f"without a place: {sum(not f['plats'] for f in found)}, without hours: {sum('tid' not in f for f in found)}")
+          f"without a place: {sum(not f['plats'] for f in found)}, without hours: {sum('tid' not in f for f in found)}, "
+          f"with a link: {sum('lank' in f for f in found)}, with notes: {sum('info' in f for f in found)}")
     if info["skipped"]:
         print(f"::warning::{info['skipped']} event(s) had no name or a date that could not be read, and were left out")
     if info["repeating"]:
