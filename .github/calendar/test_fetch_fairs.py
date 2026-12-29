@@ -32,7 +32,8 @@ class Fairs(unittest.TestCase):
 
     def test_only_web_links(self):
         self.assertEqual(ff.web("www.example.se"), "https://www.example.se")
-        for bad in ("", "javascript:alert(1)", "data:text/html,x", "tel:123", "https://", "https://a@example.se", "https://a b.se", "https://[x"):
+        self.assertEqual(ff.web("folketshus.se/marknad"), "https://folketshus.se/marknad")
+        for bad in ("", "se hemsidan", "a@example.se", "javascript:alert(1)", "data:text/html,x", "tel:123", "https://", "https://a@example.se", "https://a b.se", "https://[x"):
             self.assertEqual(ff.web(bad), "")
 
     def test_long_note_is_cut_at_a_word(self):

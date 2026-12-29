@@ -146,7 +146,7 @@
   }
   function platsOchTid(m) { return [m.plats, m.tid && 'kl.\u00a0' + m.tid].filter(Boolean).join(', '); }
   function lank(text, namn, href) {                       // opens beside the site, so the visitor does not lose it
-    var a = el('a', 'lank', text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', namn); return a;
+    var a = el('a', 'lank', text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', namn + ' (öppnas i ny flik)'); return a;
   }
   function byggMarknader() {
     var box = $('#marknadslista'), list = kommande();
@@ -172,13 +172,13 @@
       li.appendChild(el('p', 'p', platsOchTid(m)));
       if (m.info) li.appendChild(el('p', 'info', m.info));
       var rad = el('p', 'lankar');
-      if (/^https?:\/\//i.test(m.lank || '')) rad.appendChild(lank('Webbplats', 'Webbplats för ' + m.namn, m.lank));
+      if (/^https?:\/\//i.test(m.lank || '')) rad.appendChild(lank('Webbplats', 'Webbplats: ' + m.namn, m.lank));
       if (m.plats) {
         var sok = encodeURIComponent(m.plats);
-        rad.appendChild(lank('Google Maps', m.namn + ' i Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + sok));
-        rad.appendChild(lank('Apple Kartor', m.namn + ' i Apple Kartor', 'https://maps.apple.com/?q=' + sok));
+        rad.appendChild(lank('Google Maps', 'Google Maps: ' + m.namn, 'https://www.google.com/maps/search/?api=1&query=' + sok));
+        rad.appendChild(lank('Apple Kartor', 'Apple Kartor: ' + m.namn, 'https://maps.apple.com/?q=' + sok));
       }
-      var b = el('button', 'lank', 'Visa i kalendern'); b.type = 'button'; b.setAttribute('aria-label', 'Visa ' + m.namn + ' i kalendern');
+      var b = el('button', 'lank', 'Visa i kalendern'); b.type = 'button'; b.setAttribute('aria-label', 'Visa i kalendern: ' + m.namn);
       b.addEventListener('click', function () {
         kal.visa(m);
         if (kal.el.getBoundingClientRect().top < 60) $('#marknader').scrollIntoView({ behavior: RM ? 'instant' : 'smooth', block: 'start' });   // phone: the calendar is above the list

@@ -84,7 +84,7 @@ def note(value):
 def web(value):
     """A normal web address, or nothing (no javascript:, tel: or logins)."""
     value = value.strip()
-    if re.match(r"www\.", value, re.I):
+    if re.match(r"[\w-]+(\.[\w-]+)+([/?#]|$)", value):      # typed without https://
         value = "https://" + value
     try:
         u = urllib.parse.urlsplit(value)
