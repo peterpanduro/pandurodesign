@@ -144,6 +144,7 @@
     rita();
     return { el: ruta, visa: function (m) { var d = datum(m.datum); ar = d.getFullYear(); man = d.getMonth(); markera(m); rita(); } };
   }
+  function platsOchTid(m) { return [m.plats, m.tid && 'kl.\u00a0' + m.tid].filter(Boolean).join(', '); }
   function byggMarknader() {
     var box = $('#marknadslista'), list = kommande();
     box.textContent = '';
@@ -165,7 +166,7 @@
       if (!i) li.appendChild(el('p', 'rubrik', 'Nästa marknad'));
       li.appendChild(el('p', 'd', spann(m)));
       li.appendChild(el('h3', '', m.namn));
-      li.appendChild(el('p', 'p', m.plats + (m.tid ? ', kl.\u00a0' + m.tid : '')));
+      li.appendChild(el('p', 'p', platsOchTid(m)));
       var b = el('button', 'lank', 'Visa i kalendern'); b.type = 'button'; b.setAttribute('aria-label', 'Visa ' + m.namn + ' i kalendern');
       b.addEventListener('click', function () {
         kal.visa(m);
@@ -176,7 +177,7 @@
     box.appendChild(ul); box.appendChild(kal.el);
     if (list.some(function (m) { return /^Exempel/.test(m.namn); })) box.appendChild(el('p', 'exempel', 'Marknaderna ovan är exempel som visar hur sidan ser ut. Riktiga marknader läggs in här.'));
     hm.textContent = ''; var l = el('a', '', spann(n)); l.href = '#marknader'; hm.appendChild(l);
-    hm.appendChild(el('small', '', n.namn)); hm.appendChild(el('small', '', n.plats + (n.tid ? ', kl.\u00a0' + n.tid : '')));
+    hm.appendChild(el('small', '', n.namn)); hm.appendChild(el('small', '', platsOchTid(n)));
   }
 
   /* ---------------- one piece ---------------- */
