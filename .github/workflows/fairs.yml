@@ -1,0 +1,73 @@
+name: Fairs from the calendar
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/calendar/**", ".github/workflows/fairs.yml"]
+  pull_request:
+    paths: [".github/calendar/**", ".github/workflows/fairs.yml"]
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B .github/calendar/test_fetch_fairs.py
+      - name: Read the calendar without publishing
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          CALENDAR_URL: ${{ secrets.CALENDAR_URL }}
+        run: python3 -B .github/calendar/fetch_fairs.py --check
+
+  update:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: fairs
+    permissions:
+      contents: write # commit the new list
+      pages: write # ask Pages to publish it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - run: python3 -B .github/calendar/test_fetch_fairs.py
+      - name: Read the calendar
+        env:
+          CALENDAR_URL: ${{ secrets.CALENDAR_URL }}
+        run: python3 -B .github/calendar/fetch_fairs.py data/marknader.js
+      - name: Save the list if it changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/marknader.js
+          if ! git diff --cached --quiet; then
+            git commit -q -m 'Update the fairs from the calendar'
+            git push -q
+          elif [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
+            # GitHub turns off the schedule of a public repo after 60 days without activity
+            git commit -q --allow-empty -m 'Keep the calendar schedule active'
+            git push -q
+          fi
+      - name: Publish if the site shows an older list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a push made with the job's own token does not start a Pages build
+          site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          if curl -fsSL --retry 2 "${site%/}/data/marknader.js" | cmp -s - data/marknader.js; then
+            echo 'The site is up to date.'
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
+          fi
