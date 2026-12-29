@@ -255,7 +255,7 @@
   var ALLA = $$('.alla').map(function (p) { return p.id; });
   var ALIAS = { samlingen: 'ringar', om: 'kontakt', '': 'hem' };
   function mal() {
-    var h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    var h = location.hash.replace(/^#\/?/, '');
     if (h in ALIAS) h = ALIAS[h];
     return BYID[h] || ALLA.indexOf(h) >= 0 || PANELER.indexOf(h) >= 0 ? h : 'hem';
   }
@@ -279,14 +279,14 @@
     mat(); kick();
   }
   function stangRuta() {
-    if (inifran) { history.back(); return; }               // Back and Stäng do the same thing
+    if (inifran) { inifran = false; history.back(); return; }               // Back and Stäng do the same thing
     history.replaceState(null, '', '#' + bas); visa(false);
   }
   stycke.addEventListener('cancel', function (e) { e.preventDefault(); stangRuta(); });
   stycke.addEventListener('click', function (e) { if (e.target === stycke) { var q = stycke.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) stangRuta(); } });
   stycke.addEventListener('scroll', function () { mat(); kick(); }, { passive: true });
   doc.addEventListener('keydown', function (e) {
-    if (!stycke.open || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (!stycke.open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     e.preventDefault(); $$('.grannar a')[e.key === 'ArrowLeft' ? 0 : 1].click();
   });
   function visa(klick) {
@@ -327,8 +327,11 @@
   }
   doc.addEventListener('click', function (e) {
     var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
-    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.getAttribute('href') === '#innehall') return;
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
+    if (a.getAttribute('href') === '#innehall') {          // skip link: to the heading of the screen you are on
+      $('#' + bas + ' h1, #' + bas + ' h2').focus({ preventScroll: true }); return;
+    }
     var till = a.getAttribute('href'), stycket = BYID[till.slice(1)];
     // leafing through pieces inside the popup is one step in the history, so Back closes it
     if (stycke.open) history.replaceState(null, '', till);
