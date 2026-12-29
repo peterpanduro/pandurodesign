@@ -342,7 +342,7 @@ html:not(.js) { scroll-snap-type: none; }
 .textpanel .marknader, .textpanel .kanaler, .textpanel .lopande { padding: 0; max-width: none; }
 .marknader { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(30px, 6vw, 110px); align-items: start; }
 .datum { margin: 0; padding: 0; list-style: none; }
-.datum li { position: relative; display: block; margin: 0; padding: clamp(10px, 1.9vh, 18px) 130px clamp(10px, 1.9vh, 18px) 14px; border-top: 1px solid var(--linje); }
+.datum li { position: relative; display: block; margin: 0; padding: clamp(10px, 1.9vh, 18px) 14px clamp(10px, 1.9vh, 18px); border-top: 1px solid var(--linje); }
 .datum li.vald { background: rgba(246, 189, 106, .1); }
 .datum .d { font-size: 17px; color: var(--lampa); }
 .datum h3 { font-size: 21px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
@@ -350,7 +350,9 @@ html:not(.js) { scroll-snap-type: none; }
 .datum .nasta .d { font-size: clamp(30px, 3.5vw, 56px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; color: var(--blek); margin: 4px 0 8px; }
 .datum .nasta h3 { font-size: clamp(22px, 2vw, 30px); }
 .datum .nasta .p { font-size: 18px; }
-.datum .lank { position: absolute; right: 0; bottom: clamp(6px, 1.4vh, 14px); min-height: 44px; font-size: 15px; }
+.datum .info { margin-top: 8px; max-width: 60ch; font-size: 16.5px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.datum .lankar { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; }
+.datum .lank { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
 .kalhuvud { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .kalhuvud h3 { margin-right: auto; font-size: clamp(22px, 2vw, 30px); font-weight: 600; letter-spacing: -.02em; }
 .kalknapp { width: 44px; height: 44px; border: 1px solid var(--linje); border-radius: 6px; background: none; font-size: 19px; cursor: pointer; }
@@ -388,7 +390,7 @@ html:not(.js) { scroll-snap-type: none; }
   .alla .galler { --cell: 150px; }
   .marknader { grid-template-columns: 1fr; }
   .kalender { order: -1; } .kalender td { height: 42px; }
-  .datum li { padding-left: 0; padding-right: 118px; }
+  .datum li { padding-left: 0; padding-right: 0; }
   #hem { display: flex; flex-direction: column; gap: 10px; }
   .hemtext { display: contents; }
   .hemtext h1 { position: relative; z-index: 20; font-size: clamp(34px, 10.4vw, 46px); }

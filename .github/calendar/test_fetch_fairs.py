@@ -24,10 +24,21 @@ def one(event):
 class Fairs(unittest.TestCase):
     def test_two_days_with_hours_and_apple_address(self):
         e = ('DTSTART;TZID=Europe/Stockholm:20270417T100000\nDTEND;TZID=Europe/Stockholm:20270418T163000\n'
-             'SUMMARY:Vår\\, marknad\nLOCATION:Folkets hus\\nStorgatan 1\\, Or\n ten\nDESCRIPTION:hemligt\n'
+             'SUMMARY:Vår\\, marknad\nLOCATION:Folkets hus\\nStorgatan 1\\, Or\n ten\nDESCRIPTION:Bord 12\\n\\n\\n\\nFri entré\\, välkomna\nURL;VALUE=URI:https://example.se/a?b=1\n'
              'BEGIN:VALARM\nDESCRIPTION:x\nSUMMARY:larm\nEND:VALARM')
         self.assertEqual(one(e), [{"datum": "2027-04-17", "slut": "2027-04-18", "tid": "10–16.30",
-                                   "namn": "Vår, marknad", "plats": "Folkets hus, Storgatan 1, Orten"}])
+                                   "namn": "Vår, marknad", "plats": "Folkets hus, Storgatan 1, Orten",
+                                   "lank": "https://example.se/a?b=1", "info": "Bord 12\n\nFri entré, välkomna"}])
+
+    def test_only_web_links(self):
+        self.assertEqual(ff.web("www.example.se"), "https://www.example.se")
+        for bad in ("", "javascript:alert(1)", "data:text/html,x", "tel:123", "https://", "https://a@example.se", "https://a b.se", "https://[x"):
+            self.assertEqual(ff.web(bad), "")
+
+    def test_long_note_is_cut_at_a_word(self):
+        out = ff.note("ord " * 400)
+        self.assertLessEqual(len(out), ff.MAX_NOTE + 2)
+        self.assertTrue(out.endswith("ord …"))
 
     def test_all_day_end_is_exclusive(self):
         e = "SUMMARY:A\nDTSTART;VALUE=DATE:20270417\nDTEND;VALUE=DATE:202704%s"
@@ -81,12 +92,12 @@ class Fairs(unittest.TestCase):
         self.assertEqual(json.loads(body.replace(",\n]", "\n]"))[0]["namn"], '"];alert(1)//')
 
     def test_check_prints_no_event_text(self):
-        ics = cal("SUMMARY:Hemlig\nLOCATION:Hemma\nDTSTART;VALUE=DATE:20990417")
+        ics = cal("SUMMARY:Hemlig\nLOCATION:Hemma\nDESCRIPTION:Privat\nURL:https://dold.se\nDTSTART;VALUE=DATE:20990417")
         buf = io.StringIO()
         with mock.patch.dict(os.environ, CALENDAR_URL="webcal://p1.icloud.com/tok"), mock.patch.object(ff, "download", return_value=ics), contextlib.redirect_stdout(buf):
             ff.main(["--check"])
         self.assertIn("upcoming fairs: 1", buf.getvalue())
-        for secret in ("Hemlig", "Hemma", "tok"):
+        for secret in ("Hemlig", "Hemma", "Privat", "dold", "tok"):
             self.assertNotIn(secret, buf.getvalue())
 
 
